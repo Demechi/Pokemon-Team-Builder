@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pokemon Team Builder</title>
+
+<style>
+body {
+    background: #bfe3ea;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    width: 400px;
+    margin: 30px auto;
+    padding: 20px;
+    background: white;
+    border-radius: 20px;
+    border: 5px solid goldenrod;
+    text-align: center;
+}
+
+img {
+    width: 150px;
+}
+
+select {
+    width: 150px;
+    margin: 5px;
+}
+
+.team {
+    margin-top: 20px;
+    border-top: 1px solid #aaa;
+    padding-top: 10px;
+}
+.team-entry {
+    display: flex;
+    align-items: center;
+    margin-top: 10px;
+}
+.team-entry img {
+    width: 60px;
+    margin-right: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h3>Name or ID</h3>
+    <input type="text" id="pokemonInput">
+    <button id="findBtn">Find</button>
+
+    <div id="pokemonDisplay">
+        <img id="sprite" src="">
+        <audio id="cry" controls></audio>
+
+        <div>
+            <select class="move"></select>
+            <select class="move"></select>
+            <select class="move"></select>
+            <select class="move"></select>
+        </div>
+
+        <button id="addBtn">Add to Team</button>
+    </div>
+
+    <div class="team" id="team"></div>
+</div>
+
+<script>
+const API_URL = "https://pokeapi.co/api/v2/pokemon/";
+let currentPokemon = null;
+
+// Utility: get cached data or fetch
+async function getPokemonData(query) {
+    const key = `pokemon-${query.toLowerCase()}`;
+    const cached = sessionStorage.getItem(key);
+
+    if (cached) {
+        return JSON.parse(cached);
+    }
+
+    const response = await fetch(API_URL + query.toLowerCase());
+    if (!response.ok) throw new Error("Pokemon not found");
+
+    const data = await response.json();
+    sessionStorage.setItem(key, JSON.stringify(data));
+    return data;
+}
+
+// Load Pokemon
+document.getElementById("findBtn").addEventListener("click", async () => {
+    const input = document.getElementById("pokemonInput").value.trim();
+    if (!input) return;
+
+    try {
+        const data = await getPokemonData(input);
+        currentPokemon = data;
+
+        // Image
+        document.getElementById("sprite").src =
+            data.sprites.front_default || "";
+
+        // Audio (Gen 1 cry if available)
+        document.getElementById("cry").src =
+            `https://play.pokemonshowdown.com/audio/cries/${data.name}.mp3`;
+
+        // Moves
+        const selects = document.querySelectorAll(".move");
+        selects.forEach(sel => {
+            sel.innerHTML = "";
+            data.moves.forEach(m => {
+                const opt = document.createElement("option");
+                opt.value = m.move.name;
+                opt.textContent = m.move.name;
+                sel.appendChild(opt);
+            });
+        });
+
+    } catch (err) {
+        alert("Pokemon not found.");
+    }
+});
+
+// Add to Team
+document.getElementById("addBtn").addEventListener("click", () => {
+    if (!currentPokemon) return;
+
+    const moves = [...document.querySelectorAll(".move")]
+        .map(s => s.value);
+
+    const teamDiv = document.getElementById("team");
+    const entry = document.createElement("div");
+    entry.className = "team-entry";
+
+    entry.innerHTML = `
+        <img src="${currentPokemon.sprites.front_default}">
+        <ul>
+            ${moves.map(m => `<li>${m}</li>`).join("")}
+        </ul>
+    `;
+
+    teamDiv.appendChild(entry);
+});
+</script>
+
+</body>
+</html>
